@@ -1,0 +1,22 @@
+(() => {
+  const cfg = window.APP_CONFIG || {};
+  const $ = id => document.getElementById(id);
+  const msg = (s, bad=false) => { $("admin-message").textContent=s; $("admin-message").classList.remove("hidden"); $("admin-message").style.background=bad?"#fef3f2":"#eff8ff"; $("admin-message").style.color=bad?"#b42318":"#175cd3"; };
+  if (!cfg.SUPABASE_URL || cfg.SUPABASE_URL.includes("YOUR-PROJECT")) { $("login-panel").querySelector(".hint").textContent="请先按 README 配置 Supabase 项目。"; return; }
+  const sb = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
+  let merchants=[], sites=[];
+  async function currentSession(){const {data}=await sb.auth.getSession(); return data.session;}
+  async function refreshAuth(){const session=await currentSession(); $("login-panel").classList.toggle("hidden",!!session); $("dashboard").classList.toggle("hidden",!session); $("logout-btn").classList.toggle("hidden",!session); if(session) await refreshAll();}
+  $("login-form").addEventListener("submit",async e=>{e.preventDefault();const {error}=await sb.auth.signInWithPassword({email:$("email").value,password:$("password").value});if(error){msg(error.message,true);return;}await refreshAuth();});
+  $("logout-btn").addEventListener("click",async()=>{await sb.auth.signOut();await refreshAuth();});
+  $("merchant-form").addEventListener("submit",async e=>{e.preventDefault();const {error}=await sb.from("merchants").insert({name:$("merchant-name").value.trim()});if(error){msg(error.message,true);return;}e.target.reset();msg("商家创建成功。");await refreshAll();});
+  $("site-form").addEventListener("submit",async e=>{e.preventDefault();const payload={merchant_id:$("site-merchant").value,product_name:$("product-name").value.trim(),baidu_url:$("baidu-url").value.trim(),baidu_code:$("baidu-code").value.trim(),slug:$("site-slug").value.trim().toLowerCase()};const {error}=await sb.from("sites").insert(payload);if(error){msg(error.message,true);return;}e.target.reset();msg("兑换网站创建成功。");await refreshAll();});
+  $("order-form").addEventListener("submit",async e=>{e.preventDefault();const {error}=await sb.from("orders").insert({site_id:$("order-site").value,order_no:$("order-no").value.trim(),wechat_id:$("order-wechat").value.trim()});if(error){msg(error.message,true);return;}e.target.reset();msg("有效订单添加成功。");await refreshOrders();});
+  $("refresh-btn").addEventListener("click",refreshAll);$("orders-refresh").addEventListener("click",refreshOrders);
+  async function refreshAll(){await refreshMerchants();await refreshSites();await refreshOrders();}
+  async function refreshMerchants(){const {data,error}=await sb.from("merchants").select("id,name").order("created_at",{ascending:false});if(error){msg(error.message,true);return;}merchants=data||[]; $("site-merchant").innerHTML=merchants.map(m=>`<option value="${m.id}">${esc(m.name)}</option>`).join("");}
+  async function refreshSites(){const {data,error}=await sb.from("sites").select("id,slug,product_name,active,merchants(name)").order("created_at",{ascending:false});if(error){msg(error.message,true);return;}sites=data||[]; $("order-site").innerHTML=sites.map(s=>`<option value="${s.id}">${esc(s.slug)} - ${esc(s.product_name)}</option>`).join(""); $("sites-table").innerHTML=sites.length?sites.map(s=>`<tr><td>${esc(s.merchants?.name||"")}</td><td>${esc(s.product_name)}</td><td><a target="_blank" rel="noopener" href="index.html?site=${encodeURIComponent(s.slug)}">打开兑换页</a></td><td>${s.active?"启用":"暂停"}</td></tr>`).join(""):`<tr><td colspan="4" class="muted">暂无网站</td></tr>`;}
+  async function refreshOrders(){const {data,error}=await sb.from("orders").select("order_no,wechat_id,redeemed_at,sites(slug)").order("created_at",{ascending:false}).limit(200);if(error){msg(error.message,true);return;} $("orders-table").innerHTML=data?.length?data.map(o=>`<tr><td>${esc(o.sites?.slug||"")}</td><td>${esc(o.order_no)}</td><td>${esc(o.wechat_id)}</td><td>${o.redeemed_at?"已兑换":"未兑换"}</td><td>${o.redeemed_at?new Date(o.redeemed_at).toLocaleString():"—"}</td></tr>`).join(""):`<tr><td colspan="5" class="muted">暂无订单</td></tr>`;}
+  function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+  refreshAuth();
+})();

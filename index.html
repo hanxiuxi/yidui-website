@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>易兑 - 商品兑换</title><link rel="stylesheet" href="styles.css">
+</head>
+<body class="customer-body">
+  <main class="customer-card">
+    <div class="brand-mark">兑</div>
+    <p class="eyebrow">ORDER REDEMPTION</p>
+    <h1 id="page-title">商品兑换</h1>
+    <p class="muted" id="page-subtitle">请填写订单信息，验证通过后即可领取商品。</p>
+    <form id="redeem-form">
+      <label for="order-no">订单编号</label>
+      <input id="order-no" autocomplete="off" placeholder="请输入订单编号" required maxlength="120">
+      <label for="wechat-id">微信号</label>
+      <input id="wechat-id" autocomplete="off" placeholder="请输入购买时绑定的微信号" required maxlength="120">
+      <button class="primary-btn" id="redeem-btn" type="submit">立即兑换</button>
+    </form>
+    <div id="result" class="result hidden" aria-live="polite"></div>
+    <p class="footnote">请确认订单编号和微信号填写正确。如有疑问，请联系售卖商家。</p>
+  </main>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script><script src="app.js"></script>
+</body></html>
